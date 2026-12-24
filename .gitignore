@@ -221,3 +221,19 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+# Hindi Horror Shorts local outputs and secrets
+.env.*
+!.env.example
+output/*
+!output/.gitkeep
+audio/*
+!audio/.gitkeep
+images/generated/*
+!images/generated/.gitkeep
+stories/generated/*
+!stories/generated/.gitkeep
+*.mp4
+*.mp3
+*.wav
