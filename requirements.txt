@@ -1,0 +1,3 @@
+# Initial dependencies; versions will be pinned after testing.
+Pillow
+requests
