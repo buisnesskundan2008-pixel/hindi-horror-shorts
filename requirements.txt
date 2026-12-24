@@ -1,3 +1,4 @@
-# Initial dependencies; versions will be pinned after testing.
+# Python dependencies for the Hindi horror Shorts pipeline
 Pillow
 requests
+edge-tts
