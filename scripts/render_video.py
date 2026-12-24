@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """Render scene stills + Hindi narration + subtitles into a vertical MP4 using FFmpeg."""
 from __future__ import annotations
-import argparse, json, re, subprocess, sys
+import argparse, re, subprocess
 from pathlib import Path
 
 def run(command):
     subprocess.run(command, check=True)
 
 def scenes_from(markdown):
-    blocks = re.split(r"(?=^### Scene \\d+\\s*$)", markdown, flags=re.M)
+    blocks = re.split(r"(?=^### Scene \d+\s*$)", markdown, flags=re.M)
     scenes = []
     for block in blocks:
-        n = re.search(r"^### Scene (\\d+)", block, re.M)
-        s = re.search(r"^\\*\\*Hindi subtitle:\\*\\*\\s*(.+)$", block, re.M)
+        n = re.search(r"^### Scene (\d+)", block, re.M)
+        s = re.search(r"^\*\*Hindi subtitle:\*\*\s*(.+)$", block, re.M)
         if n and s:
             scenes.append((int(n.group(1)), s.group(1).strip()))
     return scenes
@@ -56,7 +56,7 @@ def main():
     work.mkdir(exist_ok=True)
     concat_file = work / "segments.txt"
     lines = []
-    for index, (number, subtitle) in enumerate(scenes):
+    for index, (number, _) in enumerate(scenes):
         image = image_dir / f"scene-{number:02}.jpg"
         segment = work / f"segment-{index:02}.mp4"
         frames = max(1, round(segment_duration * 24))
@@ -67,19 +67,18 @@ def main():
              "-vf", vf, "-r", "24", "-frames:v", str(frames), "-an",
              "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", str(segment)])
         lines.append(f"file '{segment.resolve()}'")
-    concat_file.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+    concat_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     srt = work / "subtitles.srt"
     entries = []
     for i, (_, subtitle) in enumerate(scenes):
         start = i * segment_duration
         end = min(total, (i + 1) * segment_duration)
-        entries.append(f"{i+1}\\n{timestamp(start)} --> {timestamp(end)}\\n{subtitle}\\n")
-    srt.write_text("\\n".join(entries), encoding="utf-8")
+        entries.append(f"{i+1}\n{timestamp(start)} --> {timestamp(end)}\n{subtitle}\n")
+    srt.write_text("\n".join(entries), encoding="utf-8")
 
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    # Noto Devanagari is installed by the workflow so Hindi glyphs render correctly.
     subtitle_filter = "subtitles=build/subtitles.srt:force_style='FontName=Noto Sans Devanagari,FontSize=18,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=115'"
     run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_file),
          "-i", str(audio), "-vf", subtitle_filter, "-map", "0:v:0", "-map", "1:a:0",
